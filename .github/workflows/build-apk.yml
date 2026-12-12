@@ -47,21 +47,64 @@ jobs:
           ./gradlew :app:assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk Gourinandan-Offers.apk
 
-      - name: Upload APK Artifact
+      - name: Generate Download QR Code PNG
+        run: |
+          python3 -m pip install --quiet qrcode pillow
+          python3 - <<'PY'
+          import qrcode
+          from PIL import Image, ImageDraw, ImageFont
+
+          repo = "${{ github.repository }}"
+          apk_url = f"https://github.com/{repo}/releases/download/latest-apk/Gourinandan-Offers.apk"
+
+          qr = qrcode.QRCode(
+              version=None,
+              error_correction=qrcode.constants.ERROR_CORRECT_H,
+              box_size=18,
+              border=4,
+          )
+          qr.add_data(apk_url)
+          qr.make(fit=True)
+          qr_img = qr.make_image(fill_color="#070D1A", back_color="#FFFFFF").convert("RGB")
+
+          w, h = qr_img.size
+          banner_h = 90
+          canvas = Image.new("RGB", (w, h + banner_h), "#FFFFFF")
+          canvas.paste(qr_img, (0, 0))
+
+          draw = ImageDraw.Draw(canvas)
+          font = ImageFont.load_default()
+          label = "Gourinandan Mobile Shop - Scan for APK"
+          bbox = draw.textbbox((0, 0), label, font=font)
+          tw = bbox[2] - bbox[0]
+          draw.text(((w - tw) // 2, h + 30), label, fill="#070D1A", font=font)
+
+          canvas.save("Gourinandan-Offers-QR.png", "PNG")
+          PY
+
+      - name: Upload APK and QR Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Gourinandan-Offers-APK
-          path: Gourinandan-Offers.apk
+          name: Gourinandan-Offers-APK-and-QR
+          path: |
+            Gourinandan-Offers.apk
+            Gourinandan-Offers-QR.png
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK and QR Code to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="latest-apk"
+          REPO="${{ github.repository }}"
+          QR_IMG_URL="https://github.com/$REPO/releases/download/$TAG/Gourinandan-Offers-QR.png"
+          APK_URL="https://github.com/$REPO/releases/download/$TAG/Gourinandan-Offers.apk"
+          NOTES="### Gourinandan Mobile Shop - Android App\n\n- **Direct APK Download:** [Gourinandan-Offers.apk]($APK_URL)\n- **QR Code for Shop Display / Customers:**\n\n![Scan to Download APK]($QR_IMG_URL)"
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Gourinandan-Offers.apk --clobber
+            gh release upload "$TAG" Gourinandan-Offers.apk Gourinandan-Offers-QR.png --clobber
+            gh release edit "$TAG" --notes "$(printf '%b' "$NOTES")"
           else
-            gh release create "$TAG" Gourinandan-Offers.apk \
+            gh release create "$TAG" Gourinandan-Offers.apk Gourinandan-Offers-QR.png \
               --title "Gourinandan Offers APK" \
-              --notes "Latest installable Android APK for Gourinandan Mobile Shop."
+              --notes "$(printf '%b' "$NOTES")"
           fi
