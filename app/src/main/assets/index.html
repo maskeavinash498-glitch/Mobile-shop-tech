@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<title>Gourinandan Mobile Shop – Offers</title>
+<meta name="claude:search" content="A digital-style web app for Gourinandan Mobile Shop with a language switcher for Marathi, Hindi and English. When a customer opens it near the shop (within 1000 metres) it shows today's offer, otherwise it shows the distance to the shop. Also known as a nearby deals or geofence offer app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#070d1a;--bg2:#0d1b36;--card:rgba(255,255,255,.06);--text:#eaf2ff;--muted:#8fa6c8;--accent:#22d3ee;--ok:#4ade80;--line:rgba(34,211,238,.35);--btntxt:#04202a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#eef6ff;--bg2:#dbeafe;--card:rgba(255,255,255,.85);--text:#0b1f3a;--muted:#4a6382;--accent:#0369a1;--ok:#15803d;--line:rgba(3,105,161,.35);--btntxt:#fff}}
+:root[data-theme="light"]{--bg:#eef6ff;--bg2:#dbeafe;--card:rgba(255,255,255,.85);--text:#0b1f3a;--muted:#4a6382;--accent:#0369a1;--ok:#15803d;--line:rgba(3,105,161,.35);--btntxt:#fff}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 0%,var(--bg2),var(--bg) 70%);background-color:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;padding:16px}
+.wrap{max-width:480px;margin:0 auto;text-align:center}
+.lang{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.lang button{width:auto;flex:0 0 auto;padding:7px 14px;font-size:14px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px}
+.lang button.on{background:var(--accent);color:var(--btntxt);border-color:var(--accent);font-weight:700}
+h1{margin:6px 0 2px;font-size:26px;letter-spacing:.5px;color:var(--accent);text-shadow:0 0 18px var(--line)}
+.sub{color:var(--muted);margin:0 0 18px}
+.radar{position:relative;width:140px;height:140px;margin:0 auto 14px}
+.radar i{position:absolute;inset:0;border:2px solid var(--accent);border-radius:50%;opacity:0;animation:p 3s infinite}
+.radar i:nth-child(2){animation-delay:1s}.radar i:nth-child(3){animation-delay:2s}
+.radar b{position:absolute;inset:50px;border-radius:50%;background:var(--accent);box-shadow:0 0 24px var(--accent)}
+.radar.ok b{background:var(--ok);box-shadow:0 0 24px var(--ok)}.radar.ok i{border-color:var(--ok)}
+@keyframes p{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1);opacity:0}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 16px;margin-bottom:14px;backdrop-filter:blur(6px)}
+.card.win{border-color:var(--ok);box-shadow:0 0 22px rgba(74,222,128,.25)}
+.tag{font-weight:700;color:var(--ok)}
+.offer{font-size:24px;font-weight:800;margin:10px 0 0}
+.dist{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;color:var(--accent);letter-spacing:2px}
+.far{color:var(--muted);font-size:16px}
+#go{width:100%;padding:15px;border:0;border-radius:14px;background:var(--accent);color:var(--btntxt);font-size:17px;font-weight:700;box-shadow:0 0 20px var(--line)}
+.note{color:var(--muted);font-size:13px;margin-top:12px}
+.addr{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.addr p{margin:0 0 10px;font-size:15px}
+.addr a{display:block;padding:12px;border-radius:12px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-weight:700}
+.ig{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ig p{margin:0 0 10px;font-size:15px}
+.wa{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.wa p{margin:0 0 10px;font-size:15px}
+.wa a{display:block;padding:12px;border-radius:12px;background:#25d366;color:#04200f;text-decoration:none;font-weight:700}
+.ig a{display:block;padding:12px;border-radius:12px;background:var(--accent);color:var(--btntxt);text-decoration:none;font-weight:700}
+.own{margin-top:18px;padding:14px;border:2px dashed var(--accent);border-radius:14px;background:var(--card);text-align:left}
+.own h3{margin:0 0 10px;color:var(--accent);font-size:17px}
+.own input{width:100%;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-size:15px}
+.own button{width:100%;padding:11px;margin-top:4px;border:0;border-radius:10px;background:var(--accent);color:var(--btntxt);font-weight:700;font-size:15px}
+.own .row{display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.own .row span{flex:1}
+.own .row button{width:auto;margin:0;padding:6px 10px;font-size:13px}
+.own .off{opacity:.55}
+#omsg{margin-top:8px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lang" id="lang">
+    <button data-l="mr">मराठी</button><button data-l="hi">हिंदी</button><button data-l="en">English</button>
+  </div>
+  <h1>Gourinandan Mobile Shop</h1>
+  <p class="sub" id="sub"></p>
+  <div class="radar" id="radar"><i></i><i></i><i></i><b></b></div>
+  <div class="card" id="card"></div>
+  <button id="go"></button>
+  <div class="addr"><p id="addr"></p><a id="dir" target="_blank" rel="noopener"></a></div>
+  <div class="ig"><p id="igt"></p><a id="igl" href="https://www.instagram.com/gaurinandan_mobile_shop" target="_blank" rel="noopener"></a></div>
+  <div class="wa"><p id="wat"></p><a id="wal" target="_blank" rel="noopener"></a></div>
+  <div class="own" id="owner" hidden>
+    <h3>🔑 Owner panel – Offers</h3>
+    <input id="omr" placeholder="Offer (मराठी) *">
+    <input id="ohi" placeholder="हिंदी (optional)">
+    <input id="oen" placeholder="English (optional)">
+    <button id="oadd">+ Offer add kara</button>
+    <div id="olist"></div>
+    <button id="osave" disabled>💾 Save ani customers la dakhva</button>
+    <div id="omsg"></div>
+  </div>
+  <div class="note" id="note"></div>
+</div>
+<script type="text/plain" id="tpl"><!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<title>Gourinandan Mobile Shop – Offers<\/title>
+<meta name="claude:search" content="A digital-style web app for Gourinandan Mobile Shop with a language switcher for Marathi, Hindi and English. When a customer opens it near the shop (within 1000 metres) it shows today's offer, otherwise it shows the distance to the shop. Also known as a nearby deals or geofence offer app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#070d1a;--bg2:#0d1b36;--card:rgba(255,255,255,.06);--text:#eaf2ff;--muted:#8fa6c8;--accent:#22d3ee;--ok:#4ade80;--line:rgba(34,211,238,.35);--btntxt:#04202a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#eef6ff;--bg2:#dbeafe;--card:rgba(255,255,255,.85);--text:#0b1f3a;--muted:#4a6382;--accent:#0369a1;--ok:#15803d;--line:rgba(3,105,161,.35);--btntxt:#fff}}
+:root[data-theme="light"]{--bg:#eef6ff;--bg2:#dbeafe;--card:rgba(255,255,255,.85);--text:#0b1f3a;--muted:#4a6382;--accent:#0369a1;--ok:#15803d;--line:rgba(3,105,161,.35);--btntxt:#fff}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 0%,var(--bg2),var(--bg) 70%);background-color:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;padding:16px}
+.wrap{max-width:480px;margin:0 auto;text-align:center}
+.lang{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.lang button{width:auto;flex:0 0 auto;padding:7px 14px;font-size:14px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px}
+.lang button.on{background:var(--accent);color:var(--btntxt);border-color:var(--accent);font-weight:700}
+h1{margin:6px 0 2px;font-size:26px;letter-spacing:.5px;color:var(--accent);text-shadow:0 0 18px var(--line)}
+.sub{color:var(--muted);margin:0 0 18px}
+.radar{position:relative;width:140px;height:140px;margin:0 auto 14px}
+.radar i{position:absolute;inset:0;border:2px solid var(--accent);border-radius:50%;opacity:0;animation:p 3s infinite}
+.radar i:nth-child(2){animation-delay:1s}.radar i:nth-child(3){animation-delay:2s}
+.radar b{position:absolute;inset:50px;border-radius:50%;background:var(--accent);box-shadow:0 0 24px var(--accent)}
+.radar.ok b{background:var(--ok);box-shadow:0 0 24px var(--ok)}.radar.ok i{border-color:var(--ok)}
+@keyframes p{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1);opacity:0}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 16px;margin-bottom:14px;backdrop-filter:blur(6px)}
+.card.win{border-color:var(--ok);box-shadow:0 0 22px rgba(74,222,128,.25)}
+.tag{font-weight:700;color:var(--ok)}
+.offer{font-size:24px;font-weight:800;margin:10px 0 0}
+.dist{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;color:var(--accent);letter-spacing:2px}
+.far{color:var(--muted);font-size:16px}
+#go{width:100%;padding:15px;border:0;border-radius:14px;background:var(--accent);color:var(--btntxt);font-size:17px;font-weight:700;box-shadow:0 0 20px var(--line)}
+.note{color:var(--muted);font-size:13px;margin-top:12px}
+.addr{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.addr p{margin:0 0 10px;font-size:15px}
+.addr a{display:block;padding:12px;border-radius:12px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-weight:700}
+.ig{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ig p{margin:0 0 10px;font-size:15px}
+.wa{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.wa p{margin:0 0 10px;font-size:15px}
+.wa a{display:block;padding:12px;border-radius:12px;background:#25d366;color:#04200f;text-decoration:none;font-weight:700}
+.ig a{display:block;padding:12px;border-radius:12px;background:var(--accent);color:var(--btntxt);text-decoration:none;font-weight:700}
+.own{margin-top:18px;padding:14px;border:2px dashed var(--accent);border-radius:14px;background:var(--card);text-align:left}
+.own h3{margin:0 0 10px;color:var(--accent);font-size:17px}
+.own input{width:100%;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-size:15px}
+.own button{width:100%;padding:11px;margin-top:4px;border:0;border-radius:10px;background:var(--accent);color:var(--btntxt);font-weight:700;font-size:15px}
+.own .row{display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.own .row span{flex:1}
+.own .row button{width:auto;margin:0;padding:6px 10px;font-size:13px}
+.own .off{opacity:.55}
+#omsg{margin-top:8px;font-size:13px;color:var(--muted)}
+<\/style>
+<\/head>
+<body>
+<div class="wrap">
+  <div class="lang" id="lang">
+    <button data-l="mr">मराठी<\/button><button data-l="hi">हिंदी<\/button><button data-l="en">English<\/button>
+  <\/div>
+  <h1>Gourinandan Mobile Shop<\/h1>
+  <p class="sub" id="sub"><\/p>
+  <div class="radar" id="radar"><i><\/i><i><\/i><i><\/i><b><\/b><\/div>
+  <div class="card" id="card"><\/div>
+  <button id="go"><\/button>
+  <div class="addr"><p id="addr"><\/p><a id="dir" target="_blank" rel="noopener"><\/a><\/div>
+  <div class="ig"><p id="igt"><\/p><a id="igl" href="https://www.instagram.com/gaurinandan_mobile_shop" target="_blank" rel="noopener"><\/a><\/div>
+  <div class="wa"><p id="wat"><\/p><a id="wal" target="_blank" rel="noopener"><\/a><\/div>
+  <div class="own" id="owner" hidden>
+    <h3>🔑 Owner panel – Offers<\/h3>
+    <input id="omr" placeholder="Offer (मराठी) *">
+    <input id="ohi" placeholder="हिंदी (optional)">
+    <input id="oen" placeholder="English (optional)">
+    <button id="oadd">+ Offer add kara<\/button>
+    <div id="olist"><\/div>
+    <button id="osave" disabled>💾 Save ani customers la dakhva<\/button>
+    <div id="omsg"><\/div>
+  <\/div>
+  <div class="note" id="note"><\/div>
+<\/div>
+<script type="text/plain" id="tpl">__TPL__<\/script>
+<script>
+// ===== HE BADLA =====
+var SHOP_LAT = 19.1383;   // dukanacha latitude (Nanded cha andaaj, purna barobar nahi)
+var SHOP_LNG = 77.3210;   // dukanacha longitude (Nanded cha andaaj, purna barobar nahi)
+var RADIUS_M = 1000;
+var STATE = /*S*/__STATE__/*E*/;
+var OFFERS = STATE.offers||[];
+function activeOffers(){return OFFERS.filter(function(o){return o.on;});}
+function offerText(o){return o[lang]||o.mr||o.hi||o.en||'';}
+// ====================
+var T = {
+ mr:{sub:"दुकानाजवळ आल्यावर खास ऑफर!",idle:"लोकेशन चालू करून ऑफर पहा.",btn:"माझ्याजवळ ऑफर आहे का?",btn2:"लोकेशन तपासत आहे ✅",find:"लोकेशन शोधत आहे...",near:"🎉 तुम्ही दुकानाजवळ आहात",none:"आज कोणतीही ऑफर नाही.",far:"दुकान तुमच्यापासून इतके दूर आहे. १००० मी. मध्ये आल्यावर ऑफर दिसेल.",deny:"लोकेशन मिळाले नाही. ब्राउझरमध्ये लोकेशन परवानगी द्या.",note:"हे पेज उघडे असतानाच लोकेशन तपासले जाते."},
+ hi:{sub:"दुकान के पास आने पर खास ऑफर!",idle:"लोकेशन चालू करके ऑफर देखें।",btn:"क्या मेरे पास ऑफर है?",btn2:"लोकेशन जांच रहे हैं ✅",find:"लोकेशन ढूंढ रहे हैं...",near:"🎉 आप दुकान के पास हैं",none:"आज कोई ऑफर नहीं है।",far:"दुकान आपसे इतनी दूर है। 1000 मीटर के अंदर आने पर ऑफर दिखेगा।",deny:"लोकेशन नहीं मिली। ब्राउज़र में लोकेशन की अनुमति दें।",note:"यह पेज खुला होने पर ही लोकेशन जांची जाती है।"},
+ en:{sub:"Special offers when you are near the shop!",idle:"Turn on location to see the offer.",btn:"Is there an offer near me?",btn2:"Checking location ✅",find:"Finding your location...",near:"🎉 You are near the shop",none:"No offer today.",far:"The shop is this far from you. The offer shows within 1000 m.",deny:"Could not get location. Please allow location in your browser.",note:"Location is checked only while this page is open."}
+};
+var ADDR={mr:'📍 दुकानाचा पत्ता: N-D1, मातोश्री नगर, मेन रोड, सिडको, नवीन नांदेड – ४३१६०३',hi:'📍 दुकान का पता: N-D1, मातोश्री नगर, मेन रोड, सिडको, नया नांदेड – 431603',en:'📍 Shop address: N-D1, Matoshree Nagar, Main Road, CIDCO, New Nanded – 431603'};
+var DIR={mr:'दिशा पहा (Google Maps)',hi:'रास्ता देखें (Google Maps)',en:'Get directions (Google Maps)'};
+var MAPQ='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('N-D1 Matoshree Nagar Main Road CIDCO New Nanded 431603');
+var IGT={mr:'आम्हाला Instagram वर फॉलो करा',hi:'हमें Instagram पर फॉलो करें',en:'Follow us on Instagram'};
+var IGB={mr:'📸 Instagram उघडा',hi:'📸 Instagram खोलें',en:'📸 Open Instagram'};
+var WAT={mr:'WhatsApp वर संपर्क करा: +91 73871 96063',hi:'WhatsApp पर संपर्क करें: +91 73871 96063',en:'Contact us on WhatsApp: +91 73871 96063'};
+var WAB={mr:'💬 WhatsApp वर मेसेज करा',hi:'💬 WhatsApp पर मैसेज करें',en:'💬 Message on WhatsApp'};
+var WAM={mr:'नमस्कार, मला Gourinandan Mobile Shop बद्दल माहिती हवी आहे.',hi:'नमस्कार, मुझे Gourinandan Mobile Shop के बारे में जानकारी चाहिए।',en:'Hello, I would like some information about Gourinandan Mobile Shop.'};
+var lang='mr',last=null,state='idle',started=false;
+try{var s=localStorage.getItem('lang');if(s&&T[s])lang=s;}catch(e){}
+var $=function(i){return document.getElementById(i)};
+function dist(a,b,c,d){var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;
+  var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);
+  return 2*R*Math.asin(Math.sqrt(h));}
+function fmt(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';}
+function el(cls,txt){var e=document.createElement('div');e.className=cls;e.textContent=txt;return e;}
+function render(){
+  var t=T[lang],c=$('card');
+  document.documentElement.lang=lang;
+  $('sub').textContent=t.sub;$('note').textContent=t.note;
+  $('wat').textContent=WAT[lang];$('wal').textContent=WAB[lang];$('wal').href='https://wa.me/917387196063?text='+encodeURIComponent(WAM[lang]);
+  $('igt').textContent=IGT[lang];$('igl').textContent=IGB[lang];$('addr').textContent=ADDR[lang];$('dir').textContent=DIR[lang];$('dir').href=MAPQ;
+  $('go').textContent=started?t.btn2:t.btn;
+  [].forEach.call($('lang').children,function(b){b.className=b.dataset.l===lang?'on':'';});
+  c.innerHTML='';c.className='card';$('radar').className='radar';
+  if(state==='idle'){c.appendChild(el('far',t.idle));}
+  else if(state==='finding'){c.appendChild(el('far',t.find));}
+  else if(state==='deny'){c.appendChild(el('far',t.deny));}
+  else if(state==='pos'){
+    var d=last;
+    if(d<=RADIUS_M&&activeOffers().length){c.className='card win';$('radar').className='radar ok';
+      c.appendChild(el('tag',t.near+' ('+fmt(d)+')'));activeOffers().forEach(function(o){c.appendChild(el('offer',offerText(o)));});}
+    else if(d<=RADIUS_M){c.appendChild(el('far',t.none));}
+    else{c.appendChild(el('dist',fmt(d)));c.appendChild(el('far',t.far));}
+  }
+}
+var notified=false;
+function onPos(p){
+  last=dist(p.coords.latitude,p.coords.longitude,SHOP_LAT,SHOP_LNG);state='pos';render();
+  if(last<=RADIUS_M&&activeOffers().length&&!notified){notified=true;
+    try{if('Notification' in window&&Notification.permission==='granted')new Notification('Gourinandan Mobile Shop',{body:offerText(activeOffers()[0])});}catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate(200);}catch(e){}}
+}
+$('lang').addEventListener('click',function(e){var l=e.target.dataset&&e.target.dataset.l;if(!l)return;lang=l;
+  try{localStorage.setItem('lang',l);}catch(x){}render();});
+$('go').addEventListener('click',function(){
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}
+  if(!navigator.geolocation){state='deny';render();return;}
+  started=true;state='finding';render();
+  navigator.geolocation.watchPosition(onPos,function(){state='deny';render();},{enableHighAccuracy:true,maximumAge:30000,timeout:20000});
+});
+
+// ---- Owner panel ----
+var work=JSON.parse(JSON.stringify(OFFERS)),dirty=false;
+function ol(){var L=$('olist');L.innerHTML='';
+  work.forEach(function(o,i){var r=document.createElement('div');r.className='row'+(o.on?'':' off');
+    var s=document.createElement('span');s.textContent=o.mr||o.hi||o.en;
+    var b1=document.createElement('button');b1.textContent=o.on?'ON':'OFF';
+    b1.onclick=function(){o.on=!o.on;mark();};
+    var b2=document.createElement('button');b2.textContent='🗑';
+    b2.onclick=function(){work.splice(i,1);mark();};
+    r.appendChild(s);r.appendChild(b1);r.appendChild(b2);L.appendChild(r);});
+  $('osave').disabled=!dirty;}
+function mark(){dirty=true;ol();$('omsg').textContent='Badal kela ahe. Save dabava.';}
+function tplSrc(){return $('tpl').textContent.split('<\\/').join('<\/');}
+async function saveAll(){
+  $('osave').disabled=true;$('omsg').textContent='Save hot ahe...';
+  try{
+    var a=await claude.use('artifact');
+    if(!a){$('omsg').textContent='Save karta yet nahi. Claude madhe sign in kara.';return;}
+    var T=tplSrc();
+    var st=JSON.stringify({offers:work}).replace(/<\/g,'\\u003c');
+    var esc=T.split('<\/').join('<\\/');
+    var html=T.replace('__ST'+'ATE__',function(){return st;}).replace('__TP'+'L__',function(){return esc;});
+    await a.publish(html);
+  }catch(e){
+    $('omsg').textContent=(e&&e.code==='conflict')?'Navin version ala, page refresh hoil.':'Save zale nahi ('+((e&&e.code)||'error')+').';
+    $('osave').disabled=false;
+  }
+}
+$('oadd').addEventListener('click',function(){
+  var mr=$('omr').value.trim(),hi=$('ohi').value.trim(),en=$('oen').value.trim();
+  if(!mr&&!hi&&!en){$('omsg').textContent='Offer liha.';return;}
+  work.push({id:Date.now().toString(36),mr:mr,hi:hi,en:en,on:true});
+  $('omr').value='';$('ohi').value='';$('oen').value='';mark();});
+$('osave').addEventListener('click',saveAll);
+(async function(){try{if(typeof claude==='undefined')return;var u=await claude.use('user');
+  if(u&&await u.canEdit()){$('owner').hidden=false;ol();}}catch(e){}})();
+render();
+<\/script>
+<\/body>
+<\/html>
+</script>
+<script>
+// ===== HE BADLA =====
+var SHOP_LAT = 19.1383;   // dukanacha latitude (Nanded cha andaaj, purna barobar nahi)
+var SHOP_LNG = 77.3210;   // dukanacha longitude (Nanded cha andaaj, purna barobar nahi)
+var RADIUS_M = 1000;
+var STATE = /*S*/{"offers":[{"id":"mxkwrc0e","mr":"","hi":"","en":"Charger flat 20 % off","on":true}]}/*E*/;
+var OFFERS = STATE.offers||[];
+function activeOffers(){return OFFERS.filter(function(o){return o.on;});}
+function offerText(o){return o[lang]||o.mr||o.hi||o.en||'';}
+// ====================
+var T = {
+ mr:{sub:"दुकानाजवळ आल्यावर खास ऑफर!",idle:"लोकेशन चालू करून ऑफर पहा.",btn:"माझ्याजवळ ऑफर आहे का?",btn2:"लोकेशन तपासत आहे ✅",find:"लोकेशन शोधत आहे...",near:"🎉 तुम्ही दुकानाजवळ आहात",none:"आज कोणतीही ऑफर नाही.",far:"दुकान तुमच्यापासून इतके दूर आहे. १००० मी. मध्ये आल्यावर ऑफर दिसेल.",deny:"लोकेशन मिळाले नाही. ब्राउझरमध्ये लोकेशन परवानगी द्या.",note:"हे पेज उघडे असतानाच लोकेशन तपासले जाते."},
+ hi:{sub:"दुकान के पास आने पर खास ऑफर!",idle:"लोकेशन चालू करके ऑफर देखें।",btn:"क्या मेरे पास ऑफर है?",btn2:"लोकेशन जांच रहे हैं ✅",find:"लोकेशन ढूंढ रहे हैं...",near:"🎉 आप दुकान के पास हैं",none:"आज कोई ऑफर नहीं है।",far:"दुकान आपसे इतनी दूर है। 1000 मीटर के अंदर आने पर ऑफर दिखेगा।",deny:"लोकेशन नहीं मिली। ब्राउज़र में लोकेशन की अनुमति दें।",note:"यह पेज खुला होने पर ही लोकेशन जांची जाती है।"},
+ en:{sub:"Special offers when you are near the shop!",idle:"Turn on location to see the offer.",btn:"Is there an offer near me?",btn2:"Checking location ✅",find:"Finding your location...",near:"🎉 You are near the shop",none:"No offer today.",far:"The shop is this far from you. The offer shows within 1000 m.",deny:"Could not get location. Please allow location in your browser.",note:"Location is checked only while this page is open."}
+};
+var ADDR={mr:'📍 दुकानाचा पत्ता: N-D1, मातोश्री नगर, मेन रोड, सिडको, नवीन नांदेड – ४३१६०३',hi:'📍 दुकान का पता: N-D1, मातोश्री नगर, मेन रोड, सिडको, नया नांदेड – 431603',en:'📍 Shop address: N-D1, Matoshree Nagar, Main Road, CIDCO, New Nanded – 431603'};
+var DIR={mr:'दिशा पहा (Google Maps)',hi:'रास्ता देखें (Google Maps)',en:'Get directions (Google Maps)'};
+var MAPQ='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('N-D1 Matoshree Nagar Main Road CIDCO New Nanded 431603');
+var IGT={mr:'आम्हाला Instagram वर फॉलो करा',hi:'हमें Instagram पर फॉलो करें',en:'Follow us on Instagram'};
+var IGB={mr:'📸 Instagram उघडा',hi:'📸 Instagram खोलें',en:'📸 Open Instagram'};
+var WAT={mr:'WhatsApp वर संपर्क करा: +91 73871 96063',hi:'WhatsApp पर संपर्क करें: +91 73871 96063',en:'Contact us on WhatsApp: +91 73871 96063'};
+var WAB={mr:'💬 WhatsApp वर मेसेज करा',hi:'💬 WhatsApp पर मैसेज करें',en:'💬 Message on WhatsApp'};
+var WAM={mr:'नमस्कार, मला Gourinandan Mobile Shop बद्दल माहिती हवी आहे.',hi:'नमस्कार, मुझे Gourinandan Mobile Shop के बारे में जानकारी चाहिए।',en:'Hello, I would like some information about Gourinandan Mobile Shop.'};
+var lang='mr',last=null,state='idle',started=false;
+try{var s=localStorage.getItem('lang');if(s&&T[s])lang=s;}catch(e){}
+var $=function(i){return document.getElementById(i)};
+function dist(a,b,c,d){var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;
+  var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);
+  return 2*R*Math.asin(Math.sqrt(h));}
+function fmt(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';}
+function el(cls,txt){var e=document.createElement('div');e.className=cls;e.textContent=txt;return e;}
+function render(){
+  var t=T[lang],c=$('card');
+  document.documentElement.lang=lang;
+  $('sub').textContent=t.sub;$('note').textContent=t.note;
+  $('wat').textContent=WAT[lang];$('wal').textContent=WAB[lang];$('wal').href='https://wa.me/917387196063?text='+encodeURIComponent(WAM[lang]);
+  $('igt').textContent=IGT[lang];$('igl').textContent=IGB[lang];$('addr').textContent=ADDR[lang];$('dir').textContent=DIR[lang];$('dir').href=MAPQ;
+  $('go').textContent=started?t.btn2:t.btn;
+  [].forEach.call($('lang').children,function(b){b.className=b.dataset.l===lang?'on':'';});
+  c.innerHTML='';c.className='card';$('radar').className='radar';
+  if(state==='idle'){c.appendChild(el('far',t.idle));}
+  else if(state==='finding'){c.appendChild(el('far',t.find));}
+  else if(state==='deny'){c.appendChild(el('far',t.deny));}
+  else if(state==='pos'){
+    var d=last;
+    if(d<=RADIUS_M&&activeOffers().length){c.className='card win';$('radar').className='radar ok';
+      c.appendChild(el('tag',t.near+' ('+fmt(d)+')'));activeOffers().forEach(function(o){c.appendChild(el('offer',offerText(o)));});}
+    else if(d<=RADIUS_M){c.appendChild(el('far',t.none));}
+    else{c.appendChild(el('dist',fmt(d)));c.appendChild(el('far',t.far));}
+  }
+}
+var notified=false;
+function onPos(p){
+  last=dist(p.coords.latitude,p.coords.longitude,SHOP_LAT,SHOP_LNG);state='pos';render();
+  if(last<=RADIUS_M&&activeOffers().length&&!notified){notified=true;
+    try{if('Notification' in window&&Notification.permission==='granted')new Notification('Gourinandan Mobile Shop',{body:offerText(activeOffers()[0])});}catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate(200);}catch(e){}}
+}
+$('lang').addEventListener('click',function(e){var l=e.target.dataset&&e.target.dataset.l;if(!l)return;lang=l;
+  try{localStorage.setItem('lang',l);}catch(x){}render();});
+$('go').addEventListener('click',function(){
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}
+  if(!navigator.geolocation){state='deny';render();return;}
+  started=true;state='finding';render();
+  navigator.geolocation.watchPosition(onPos,function(){state='deny';render();},{enableHighAccuracy:true,maximumAge:30000,timeout:20000});
+});
+
+// ---- Owner panel ----
+var work=JSON.parse(JSON.stringify(OFFERS)),dirty=false;
+function ol(){var L=$('olist');L.innerHTML='';
+  work.forEach(function(o,i){var r=document.createElement('div');r.className='row'+(o.on?'':' off');
+    var s=document.createElement('span');s.textContent=o.mr||o.hi||o.en;
+    var b1=document.createElement('button');b1.textContent=o.on?'ON':'OFF';
+    b1.onclick=function(){o.on=!o.on;mark();};
+    var b2=document.createElement('button');b2.textContent='🗑';
+    b2.onclick=function(){work.splice(i,1);mark();};
+    r.appendChild(s);r.appendChild(b1);r.appendChild(b2);L.appendChild(r);});
+  $('osave').disabled=!dirty;}
+function mark(){dirty=true;ol();$('omsg').textContent='Badal kela ahe. Save dabava.';}
+function tplSrc(){return $('tpl').textContent.split('<\\/').join('</');}
+async function saveAll(){
+  $('osave').disabled=true;$('omsg').textContent='Save hot ahe...';
+  try{
+    var a=await claude.use('artifact');
+    if(!a){$('omsg').textContent='Save karta yet nahi. Claude madhe sign in kara.';return;}
+    var T=tplSrc();
+    var st=JSON.stringify({offers:work}).replace(/</g,'\\u003c');
+    var esc=T.split('</').join('<\\/');
+    var html=T.replace('__ST'+'ATE__',function(){return st;}).replace('__TP'+'L__',function(){return esc;});
+    await a.publish(html);
+  }catch(e){
+    $('omsg').textContent=(e&&e.code==='conflict')?'Navin version ala, page refresh hoil.':'Save zale nahi ('+((e&&e.code)||'error')+').';
+    $('osave').disabled=false;
+  }
+}
+$('oadd').addEventListener('click',function(){
+  var mr=$('omr').value.trim(),hi=$('ohi').value.trim(),en=$('oen').value.trim();
+  if(!mr&&!hi&&!en){$('omsg').textContent='Offer liha.';return;}
+  work.push({id:Date.now().toString(36),mr:mr,hi:hi,en:en,on:true});
+  $('omr').value='';$('ohi').value='';$('oen').value='';mark();});
+$('osave').addEventListener('click',saveAll);
+(async function(){try{if(typeof claude==='undefined')return;var u=await claude.use('user');
+  if(u&&await u.canEdit()){$('owner').hidden=false;ol();}}catch(e){}})();
+render();
+</script>
+</body>
+</html>

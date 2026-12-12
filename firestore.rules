@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'maskeavinash498@gmail.com';
+    }
+
+    function isValidOffer(data) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.mr is string && data.mr.size() <= 200 &&
+        data.hi is string && data.hi.size() <= 200 &&
+        data.en is string && data.en.size() <= 200 &&
+        (data.mr.size() > 0 || data.hi.size() > 0 || data.en.size() > 0) &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId) && (existing().active == true || isOwner());
+      allow list: if isSignedIn() && (existing().active == true || isOwner());
+
+      allow create: if isOwner() &&
+        isValidId(offerId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().keys().hasAll(['ownerId', 'mr', 'hi', 'en', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'mr', 'hi', 'en', 'active', 'createdAt', 'updatedAt']) &&
+        isValidOffer(incoming());
+
+      allow update: if isOwner() &&
+        isValidId(offerId) &&
+        isValidOffer(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['mr', 'hi', 'en', 'active', 'updatedAt']);
+
+      allow delete: if isOwner() && isValidId(offerId);
+    }
+  }
+}

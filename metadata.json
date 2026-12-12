@@ -1,0 +1,6 @@
+{
+  "name": "Gourinandan Offers",
+  "description": "Nearby deals and geofence offers app for Gourinandan Mobile Shop with Marathi, Hindi, and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

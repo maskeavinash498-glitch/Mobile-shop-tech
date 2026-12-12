@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Gourinandan Offers</string>
+    <string name="location_permission_needed">लोकेशन परवानगी आवश्यक आहे / Location permission is required to check nearby shop offers.</string>
+    <string name="open_settings">Settings</string>
+    <string name="retry">Retry</string>
+    <string name="gps_off_message">कृपया फोनचे Location (GPS) चालू करा / Please turn on device Location (GPS).</string>
+    <string name="open_location_settings">Turn On GPS</string>
+    <string name="external_link_error">Could not open link on this device.</string>
+    <string name="notification_channel_name">Shop Offers</string>
+    <string name="notification_channel_desc">Alerts when you are near Gourinandan Mobile Shop</string>
+</resources>

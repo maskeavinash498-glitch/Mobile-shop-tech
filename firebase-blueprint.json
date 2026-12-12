@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "ShopOffer": {
+      "title": "ShopOffer",
+      "description": "A promotional offer published by the Gourinandan Mobile Shop owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the shop owner who created the offer."
+        },
+        "mr": {
+          "type": "string",
+          "description": "Offer text in Marathi."
+        },
+        "hi": {
+          "type": "string",
+          "description": "Offer text in Hindi."
+        },
+        "en": {
+          "type": "string",
+          "description": "Offer text in English."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the offer is currently visible to customers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the offer was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the offer was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["ownerId", "mr", "hi", "en", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/ShopOffer" },
+      "description": "Shop offers managed exclusively by the owner and readable when active by signed-in customers."
+    }
+  }
+}
