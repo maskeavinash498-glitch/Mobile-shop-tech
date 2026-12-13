@@ -93,6 +93,7 @@ import kotlinx.coroutines.launch
 fun GourinandanOfferScreen(
   viewModel: OfferViewModel,
   userEmail: String?,
+  isFirebaseConfigured: Boolean = true,
 ) {
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
   val offersStream by viewModel.offersStream.collectAsStateWithLifecycle()
@@ -208,16 +209,17 @@ fun GourinandanOfferScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        AccountHeaderBar(
-          userEmail = userEmail,
-          isOwner = viewModel.isOwner,
-          onSignOut = {
-            viewModel.stopLocationUpdates()
-            signOutUser(credentialManager, coroutineScope)
-          },
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
+        if (isFirebaseConfigured) {
+          AccountHeaderBar(
+            userEmail = userEmail,
+            isOwner = viewModel.isOwner,
+            onSignOut = {
+              viewModel.stopLocationUpdates()
+              signOutUser(credentialManager, coroutineScope)
+            },
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+        }
 
         LanguageSwitcher(
           selected = locationState.language,
@@ -312,6 +314,7 @@ fun GourinandanOfferScreen(
             offersStream = offersStream,
             activeOffers = activeOffers,
             copy = copy,
+            isFirebaseConfigured = isFirebaseConfigured,
           )
 
           Spacer(modifier = Modifier.height(14.dp))
@@ -439,6 +442,43 @@ fun GourinandanOfferScreen(
           )
 
           Spacer(modifier = Modifier.height(14.dp))
+
+          if (!isFirebaseConfigured) {
+            val setupDesc =
+              when (locationState.language) {
+                AppLanguage.MARATHI ->
+                  "लाइव्ह ऑफर्स व मालक लॉगिन सुरू करण्यासाठी GitHub Secrets मध्ये GOOGLE_SERVICES_JSON व DEBUG_KEYSTORE_BASE64 जोडून APK पुन्हा तयार करा."
+                AppLanguage.HINDI ->
+                  "लाइव ऑफर्स और मालिक लॉगिन चालू करने के लिए GitHub Secrets में GOOGLE_SERVICES_JSON और DEBUG_KEYSTORE_BASE64 जोड़कर APK फिर से बनाएं।"
+                AppLanguage.ENGLISH ->
+                  "To enable live cloud offers and owner login, add GOOGLE_SERVICES_JSON and DEBUG_KEYSTORE_BASE64 in GitHub Secrets and re-run the workflow."
+              }
+            val setupBtn =
+              when (locationState.language) {
+                AppLanguage.MARATHI -> "GitHub Secrets उघडा"
+                AppLanguage.HINDI -> "GitHub Secrets खोलें"
+                AppLanguage.ENGLISH -> "Open GitHub Secrets"
+              }
+            InfoActionCard(
+              description = setupDesc,
+              buttonText = setupBtn,
+              buttonTestTag = "open_github_secrets_button",
+              filled = false,
+              containerColor = MaterialTheme.colorScheme.primary,
+              contentColor = MaterialTheme.colorScheme.primary,
+              onClick = {
+                launchExternalUri(
+                  context,
+                  Uri.parse("https://github.com/maskeavinash498-glitch/Mobile-shop-tech/settings/secrets/actions"),
+                ) {
+                  coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.external_link_error))
+                  }
+                }
+              },
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+          }
 
           Text(
             text = copy.note,
@@ -626,6 +666,7 @@ private fun OfferStatusCard(
   offersStream: OffersStreamState,
   activeOffers: List<ShopOffer>,
   copy: LocalizedCopy,
+  isFirebaseConfigured: Boolean,
 ) {
   val isWin =
     locationState.checkState == LocationCheckState.POSITION &&
@@ -718,8 +759,21 @@ private fun OfferStatusCard(
                     )
                   }
                 } else {
+                  val emptyNearMessage =
+                    if (!isFirebaseConfigured) {
+                      when (locationState.language) {
+                        AppLanguage.MARATHI ->
+                          "${copy.nearShop} (${formatDistance(dist)})\nलाइव्ह ऑफर्ससाठी खालील GitHub Secrets सेटअप पूर्ण करा."
+                        AppLanguage.HINDI ->
+                          "${copy.nearShop} (${formatDistance(dist)})\nलाइव ऑफर्स के लिए नीचे दिया गया GitHub Secrets सेटअप पूरा करें।"
+                        AppLanguage.ENGLISH ->
+                          "${copy.nearShop} (${formatDistance(dist)})\nComplete the GitHub Secrets setup below to load live offers."
+                      }
+                    } else {
+                      copy.noOffer
+                    }
                   Text(
-                    text = copy.noOffer,
+                    text = emptyNearMessage,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -165,7 +166,7 @@ fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Dou
 }
 
 class OfferViewModel(
-  private val repository: OfferRepository,
+  private val repository: OfferRepository?,
   private val deviceBridge: DeviceOfferBridge,
   val currentUserId: String,
   val isOwner: Boolean,
@@ -176,18 +177,22 @@ class OfferViewModel(
   val locationState: StateFlow<LocationUiState> = _locationState.asStateFlow()
 
   val offersStream: StateFlow<OffersStreamState> =
-    (if (isOwner) repository.observeAllOffers() else repository.observeActiveOffers())
-      .map<List<ShopOffer>, OffersStreamState> { OffersStreamState.Success(it) }
-      .catch { error ->
-        val firestoreError =
-          generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
-        if (firestoreError == null && error is CancellationException) throw error
-        val rootError = firestoreError ?: error
-        Log.w(TAG, "Error observing offers", rootError)
-        emit(OffersStreamState.Error(rootError.localizedMessage ?: "Failed to load offers"))
-      }
+    (if (repository == null) {
+        flowOf(OffersStreamState.Success(emptyList()))
+      } else {
+        (if (isOwner) repository.observeAllOffers() else repository.observeActiveOffers())
+          .map<List<ShopOffer>, OffersStreamState> { OffersStreamState.Success(it) }
+          .catch { error ->
+            val firestoreError =
+              generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val rootError = firestoreError ?: error
+            Log.w(TAG, "Error observing offers", rootError)
+            emit(OffersStreamState.Error(rootError.localizedMessage ?: "Failed to load offers"))
+          }
+      })
       .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -242,13 +247,14 @@ class OfferViewModel(
   }
 
   fun addOffer(mr: String, hi: String, en: String, onResult: (Result<Unit>) -> Unit) {
-    if (!isOwner) {
+    val repo = repository
+    if (!isOwner || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can add offers.")))
       return
     }
     viewModelScope.launch {
       _isMutating.value = true
-      val res = repository.addOffer(mr, hi, en)
+      val res = repo.addOffer(mr, hi, en)
       _isMutating.value = false
       onResult(res)
     }
@@ -262,36 +268,39 @@ class OfferViewModel(
     active: Boolean,
     onResult: (Result<Unit>) -> Unit,
   ) {
-    if (!isOwner) {
+    val repo = repository
+    if (!isOwner || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can edit offers.")))
       return
     }
     viewModelScope.launch {
       _isMutating.value = true
-      val res = repository.updateOffer(offerId, mr, hi, en, active)
+      val res = repo.updateOffer(offerId, mr, hi, en, active)
       _isMutating.value = false
       onResult(res)
     }
   }
 
   fun toggleOfferActive(offerId: String, active: Boolean, onResult: (Result<Unit>) -> Unit) {
-    if (!isOwner) {
+    val repo = repository
+    if (!isOwner || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can update offers.")))
       return
     }
     viewModelScope.launch {
-      val res = repository.toggleOfferActive(offerId, active)
+      val res = repo.toggleOfferActive(offerId, active)
       onResult(res)
     }
   }
 
   fun deleteOffer(offerId: String, onResult: (Result<Unit>) -> Unit) {
-    if (!isOwner) {
+    val repo = repository
+    if (!isOwner || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can delete offers.")))
       return
     }
     viewModelScope.launch {
-      val res = repository.deleteOffer(offerId)
+      val res = repo.deleteOffer(offerId)
       onResult(res)
     }
   }
