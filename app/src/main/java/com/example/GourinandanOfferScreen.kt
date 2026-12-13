@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,6 +60,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -106,6 +108,7 @@ fun GourinandanOfferScreen(
   val credentialManager = remember(context) { CredentialManager.create(context) }
 
   var showOwnerPanel by remember(viewModel.currentUserId) { mutableStateOf(viewModel.isOwner) }
+  var showOwnerSetupDialog by remember { mutableStateOf(false) }
 
   val activeOffers =
     remember(offersStream) {
@@ -219,6 +222,43 @@ fun GourinandanOfferScreen(
             },
           )
           Spacer(modifier = Modifier.height(10.dp))
+        } else {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+          ) {
+            Surface(
+              onClick = { showOwnerSetupDialog = true },
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+              modifier = Modifier.testTag("standalone_owner_button"),
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Outlined.AdminPanelSettings,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(16.dp),
+                )
+                Text(
+                  text =
+                    when (locationState.language) {
+                      AppLanguage.MARATHI -> "मालक लॉगिन"
+                      AppLanguage.HINDI -> "मालिक लॉगिन"
+                      AppLanguage.ENGLISH -> "Owner"
+                    },
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
+            }
+          }
+          Spacer(modifier = Modifier.height(8.dp))
         }
 
         LanguageSwitcher(
@@ -451,6 +491,63 @@ fun GourinandanOfferScreen(
           )
         }
       }
+    }
+
+    if (showOwnerSetupDialog) {
+      val dialogTitle =
+        when (locationState.language) {
+          AppLanguage.MARATHI -> "🔑 मालक पॅनेल (Owner)"
+          AppLanguage.HINDI -> "🔑 मालिक पैनल (Owner)"
+          AppLanguage.ENGLISH -> "🔑 Owner Panel"
+        }
+      val dialogBody =
+        when (locationState.language) {
+          AppLanguage.MARATHI ->
+            "मालक पॅनेल व ग्राहकांसाठी लाइव्ह ऑफर्स सुरू करण्यासाठी GitHub Secrets मध्ये GOOGLE_SERVICES_JSON आणि DEBUG_KEYSTORE_BASE64 जोडून वर्कफ्लो पुन्हा चालवा."
+          AppLanguage.HINDI ->
+            "मालिक पैनल और ग्राहकों के लिए लाइव ऑफर्स चालू करने के लिए GitHub Secrets में GOOGLE_SERVICES_JSON और DEBUG_KEYSTORE_BASE64 जोड़कर वर्कफ़्लो फिर से चलाएं।"
+          AppLanguage.ENGLISH ->
+            "To enable the Owner panel and live cloud offers for customers, add GOOGLE_SERVICES_JSON and DEBUG_KEYSTORE_BASE64 in GitHub Secrets and re-run the workflow."
+        }
+      val openSecretsLabel =
+        when (locationState.language) {
+          AppLanguage.MARATHI -> "GitHub Secrets उघडा"
+          AppLanguage.HINDI -> "GitHub Secrets खोलें"
+          AppLanguage.ENGLISH -> "Open GitHub Secrets"
+        }
+      val closeLabel =
+        when (locationState.language) {
+          AppLanguage.MARATHI -> "बंद करा"
+          AppLanguage.HINDI -> "बंद करें"
+          AppLanguage.ENGLISH -> "Close"
+        }
+      AlertDialog(
+        onDismissRequest = { showOwnerSetupDialog = false },
+        title = { Text(dialogTitle) },
+        text = { Text(dialogBody) },
+        confirmButton = {
+          Button(
+            onClick = {
+              showOwnerSetupDialog = false
+              launchExternalUri(
+                context,
+                Uri.parse(
+                  "https://github.com/maskeavinash498-glitch/Mobile-shop-tech/settings/secrets/actions"
+                ),
+              ) {
+                coroutineScope.launch {
+                  snackbarHostState.showSnackbar(context.getString(R.string.external_link_error))
+                }
+              }
+            }
+          ) {
+            Text(openSecretsLabel)
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = { showOwnerSetupDialog = false }) { Text(closeLabel) }
+        },
+      )
     }
   }
 }

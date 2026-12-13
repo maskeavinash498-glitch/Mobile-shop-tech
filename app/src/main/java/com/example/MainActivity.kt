@@ -81,7 +81,10 @@ fun AppNavigation() {
     )
   } else {
     val uid = user.uid
-    val isOwner = user.email?.equals(OWNER_EMAIL, ignoreCase = true) == true
+    val resolvedEmail =
+      user.email?.takeIf { it.isNotBlank() }
+        ?: user.providerData.firstNotNullOfOrNull { info -> info.email?.takeIf { it.isNotBlank() } }
+    val isOwner = resolvedEmail?.equals(OWNER_EMAIL, ignoreCase = true) == true
     key(uid) {
       val offerViewModel: OfferViewModel =
         viewModel(
@@ -104,7 +107,7 @@ fun AppNavigation() {
               }
             },
         )
-      GourinandanOfferScreen(viewModel = offerViewModel, userEmail = user.email)
+      GourinandanOfferScreen(viewModel = offerViewModel, userEmail = resolvedEmail)
     }
   }
 }
