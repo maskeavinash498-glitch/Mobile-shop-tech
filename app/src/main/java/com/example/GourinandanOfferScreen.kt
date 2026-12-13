@@ -37,11 +37,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
@@ -55,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -79,6 +83,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,6 +106,7 @@ fun GourinandanOfferScreen(
   val locationState by viewModel.locationState.collectAsStateWithLifecycle()
   val offersStream by viewModel.offersStream.collectAsStateWithLifecycle()
   val isMutating by viewModel.isMutating.collectAsStateWithLifecycle()
+  val isOwnerActive by viewModel.isOwnerActive.collectAsStateWithLifecycle()
   val copy = remember(locationState.language) { copyFor(locationState.language) }
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
@@ -108,7 +115,7 @@ fun GourinandanOfferScreen(
   val credentialManager = remember(context) { CredentialManager.create(context) }
 
   var showOwnerPanel by remember(viewModel.currentUserId) { mutableStateOf(viewModel.isOwner) }
-  var showOwnerSetupDialog by remember { mutableStateOf(false) }
+  var showOwnerPinDialog by remember { mutableStateOf(false) }
 
   val activeOffers =
     remember(offersStream) {
@@ -215,7 +222,7 @@ fun GourinandanOfferScreen(
         if (isFirebaseConfigured) {
           AccountHeaderBar(
             userEmail = userEmail,
-            isOwner = viewModel.isOwner,
+            isOwner = isOwnerActive,
             onSignOut = {
               viewModel.stopLocationUpdates()
               signOutUser(credentialManager, coroutineScope)
@@ -226,35 +233,72 @@ fun GourinandanOfferScreen(
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Surface(
-              onClick = { showOwnerSetupDialog = true },
-              shape = CircleShape,
-              color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-              border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-              modifier = Modifier.testTag("standalone_owner_button"),
-            ) {
-              Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            if (isOwnerActive) {
+              Surface(
+                onClick = {
+                  viewModel.lockStandaloneOwner()
+                  showOwnerPanel = false
+                },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+                modifier = Modifier.testTag("standalone_owner_lock_button"),
               ) {
-                Icon(
-                  imageVector = Icons.Outlined.AdminPanelSettings,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(16.dp),
-                )
-                Text(
-                  text =
-                    when (locationState.language) {
-                      AppLanguage.MARATHI -> "मालक लॉगिन"
-                      AppLanguage.HINDI -> "मालिक लॉगिन"
-                      AppLanguage.ENGLISH -> "Owner"
-                    },
-                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                  color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Text(
+                    text =
+                      when (locationState.language) {
+                        AppLanguage.MARATHI -> "मालक लॉक करा"
+                        AppLanguage.HINDI -> "मालिक लॉक करें"
+                        AppLanguage.ENGLISH -> "Lock Owner"
+                      },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.secondary,
+                  )
+                }
+              }
+            } else {
+              Surface(
+                onClick = { showOwnerPinDialog = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                modifier = Modifier.testTag("standalone_owner_button"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.AdminPanelSettings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Text(
+                    text =
+                      when (locationState.language) {
+                        AppLanguage.MARATHI -> "मालक लॉगिन"
+                        AppLanguage.HINDI -> "मालिक लॉगिन"
+                        AppLanguage.ENGLISH -> "Owner"
+                      },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                }
               }
             }
           }
@@ -284,7 +328,7 @@ fun GourinandanOfferScreen(
           textAlign = TextAlign.Center,
         )
 
-        if (viewModel.isOwner) {
+        if (isOwnerActive) {
           Spacer(modifier = Modifier.height(12.dp))
           OwnerModeToggle(
             language = locationState.language,
@@ -295,7 +339,7 @@ fun GourinandanOfferScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (viewModel.isOwner && showOwnerPanel) {
+        if (isOwnerActive && showOwnerPanel) {
           OwnerPanelSection(
             language = locationState.language,
             offersStream = offersStream,
@@ -422,6 +466,16 @@ fun GourinandanOfferScreen(
             }
           }
 
+          if (!isNearWithOffer) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CustomerOffersShowcaseCard(
+              offersStream = offersStream,
+              activeOffers = activeOffers,
+              language = locationState.language,
+              emptyMessage = copy.noOffer,
+            )
+          }
+
           Spacer(modifier = Modifier.height(16.dp))
 
           InfoActionCard(
@@ -493,63 +547,246 @@ fun GourinandanOfferScreen(
       }
     }
 
-    if (showOwnerSetupDialog) {
-      val dialogTitle =
-        when (locationState.language) {
-          AppLanguage.MARATHI -> "🔑 मालक पॅनेल (Owner)"
-          AppLanguage.HINDI -> "🔑 मालिक पैनल (Owner)"
-          AppLanguage.ENGLISH -> "🔑 Owner Panel"
-        }
-      val dialogBody =
-        when (locationState.language) {
-          AppLanguage.MARATHI ->
-            "मालक पॅनेल व ग्राहकांसाठी लाइव्ह ऑफर्स सुरू करण्यासाठी GitHub Secrets मध्ये GOOGLE_SERVICES_JSON आणि DEBUG_KEYSTORE_BASE64 जोडून वर्कफ्लो पुन्हा चालवा."
-          AppLanguage.HINDI ->
-            "मालिक पैनल और ग्राहकों के लिए लाइव ऑफर्स चालू करने के लिए GitHub Secrets में GOOGLE_SERVICES_JSON और DEBUG_KEYSTORE_BASE64 जोड़कर वर्कफ़्लो फिर से चलाएं।"
-          AppLanguage.ENGLISH ->
-            "To enable the Owner panel and live cloud offers for customers, add GOOGLE_SERVICES_JSON and DEBUG_KEYSTORE_BASE64 in GitHub Secrets and re-run the workflow."
-        }
-      val openSecretsLabel =
-        when (locationState.language) {
-          AppLanguage.MARATHI -> "GitHub Secrets उघडा"
-          AppLanguage.HINDI -> "GitHub Secrets खोलें"
-          AppLanguage.ENGLISH -> "Open GitHub Secrets"
-        }
-      val closeLabel =
-        when (locationState.language) {
-          AppLanguage.MARATHI -> "बंद करा"
-          AppLanguage.HINDI -> "बंद करें"
-          AppLanguage.ENGLISH -> "Close"
-        }
-      AlertDialog(
-        onDismissRequest = { showOwnerSetupDialog = false },
-        title = { Text(dialogTitle) },
-        text = { Text(dialogBody) },
-        confirmButton = {
-          Button(
-            onClick = {
-              showOwnerSetupDialog = false
-              launchExternalUri(
-                context,
-                Uri.parse(
-                  "https://github.com/maskeavinash498-glitch/Mobile-shop-tech/settings/secrets/actions"
-                ),
-              ) {
-                coroutineScope.launch {
-                  snackbarHostState.showSnackbar(context.getString(R.string.external_link_error))
-                }
-              }
+    if (showOwnerPinDialog) {
+      OwnerPinDialog(
+        language = locationState.language,
+        isCreatingPin = !viewModel.hasStandaloneOwnerPin(),
+        onDismiss = { showOwnerPinDialog = false },
+        onSubmitPin = { pin ->
+          val ok =
+            if (!viewModel.hasStandaloneOwnerPin()) {
+              viewModel.setupStandaloneOwnerPin(pin)
+            } else {
+              viewModel.unlockStandaloneOwner(pin)
             }
-          ) {
-            Text(openSecretsLabel)
+          if (ok) {
+            showOwnerPinDialog = false
+            showOwnerPanel = true
           }
-        },
-        dismissButton = {
-          TextButton(onClick = { showOwnerSetupDialog = false }) { Text(closeLabel) }
+          ok
         },
       )
     }
   }
+}
+
+@Composable
+private fun CustomerOffersShowcaseCard(
+  offersStream: OffersStreamState,
+  activeOffers: List<ShopOffer>,
+  language: AppLanguage,
+  emptyMessage: String,
+) {
+  val title =
+    when (language) {
+      AppLanguage.MARATHI -> "🎁 आजच्या दुकानातील खास ऑफर्स"
+      AppLanguage.HINDI -> "🎁 आज के दुकान के खास ऑफर्स"
+      AppLanguage.ENGLISH -> "🎁 Today's Shop Offers"
+    }
+  val subHint =
+    when (language) {
+      AppLanguage.MARATHI -> "Gourinandan Mobile Shop मध्ये उपलब्ध"
+      AppLanguage.HINDI -> "Gourinandan Mobile Shop में उपलब्ध"
+      AppLanguage.ENGLISH -> "Available at Gourinandan Mobile Shop"
+    }
+
+  Card(
+    modifier = Modifier.fillMaxWidth().testTag("customer_offers_showcase_card"),
+    shape = RoundedCornerShape(16.dp),
+    colors =
+      CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
+      ),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.weight(1f),
+        )
+        if (activeOffers.isNotEmpty()) {
+          Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+          ) {
+            Text(
+              text = "${activeOffers.size}",
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.secondary,
+            )
+          }
+        }
+      }
+
+      when (offersStream) {
+        OffersStreamState.Loading -> {
+          Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+          }
+        }
+        is OffersStreamState.Error -> {
+          Text(
+            text = offersStream.message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+        is OffersStreamState.Success -> {
+          if (activeOffers.isEmpty()) {
+            Text(
+              text = emptyMessage,
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          } else {
+            activeOffers.forEach { offer ->
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.background.copy(alpha = 0.7f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.LocalOffer,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(22.dp),
+                  )
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = offer.textFor(language),
+                      style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                      color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                      text = subHint,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun OwnerPinDialog(
+  language: AppLanguage,
+  isCreatingPin: Boolean,
+  onDismiss: () -> Unit,
+  onSubmitPin: (String) -> Boolean,
+) {
+  var pinInput by remember { mutableStateOf("") }
+  var errorMsg by remember { mutableStateOf<String?>(null) }
+
+  val title =
+    when {
+      isCreatingPin && language == AppLanguage.MARATHI -> "🔑 मालक पिन (PIN) सेट करा"
+      isCreatingPin && language == AppLanguage.HINDI -> "🔑 मालिक पिन (PIN) सेट करें"
+      isCreatingPin -> "🔑 Set Owner PIN"
+      language == AppLanguage.MARATHI -> "🔑 मालक पिन टाका"
+      language == AppLanguage.HINDI -> "🔑 मालिक पिन दर्ज करें"
+      else -> "🔑 Enter Owner PIN"
+    }
+  val hint =
+    when {
+      isCreatingPin && language == AppLanguage.MARATHI ->
+        "ऑफर्स बदलण्यासाठी तुमचा ४ अंकी मालक पिन तयार करा."
+      isCreatingPin && language == AppLanguage.HINDI ->
+        "ऑफर्स जोड़ने और बदलने के लिए अपना 4 अंकों का मालिक पिन बनाएं।"
+      isCreatingPin -> "Create a 4+ digit PIN to protect your Owner Offer panel."
+      language == AppLanguage.MARATHI -> "मालक पॅनेल उघडण्यासाठी तुमचा पिन टाका."
+      language == AppLanguage.HINDI -> "मालिक पैनल खोलने के लिए अपना पिन डालें।"
+      else -> "Enter your Owner PIN to manage offers."
+    }
+  val invalidMsg =
+    when {
+      isCreatingPin && language == AppLanguage.MARATHI -> "किमान ४ अंकी पिन टाका."
+      isCreatingPin && language == AppLanguage.HINDI -> "कम से कम 4 अंकों का पिन डालें।"
+      isCreatingPin -> "Please enter at least 4 characters."
+      language == AppLanguage.MARATHI -> "चुकीचा पिन. कृपया पुन्हा प्रयत्न करा."
+      language == AppLanguage.HINDI -> "गलत पिन। कृपया फिर से प्रयास करें।"
+      else -> "Incorrect PIN. Please try again."
+    }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(title) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(text = hint, style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+          value = pinInput,
+          onValueChange = {
+            if (it.length <= 12) pinInput = it
+            errorMsg = null
+          },
+          singleLine = true,
+          label = { Text("PIN") },
+          visualTransformation = PasswordVisualTransformation(),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+          modifier = Modifier.fillMaxWidth().testTag("owner_pin_input"),
+        )
+        if (errorMsg != null) {
+          Text(
+            text = errorMsg!!,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+      }
+    },
+    confirmButton = {
+      Button(
+        onClick = {
+          if (!onSubmitPin(pinInput)) {
+            errorMsg = invalidMsg
+          }
+        },
+        modifier = Modifier.testTag("owner_pin_submit_button"),
+      ) {
+        Text(
+          when (language) {
+            AppLanguage.MARATHI -> if (isCreatingPin) "पिन सेट करा" else "उघडा"
+            AppLanguage.HINDI -> if (isCreatingPin) "पिन सेट करें" else "खोलें"
+            AppLanguage.ENGLISH -> if (isCreatingPin) "Set PIN" else "Unlock"
+          }
+        )
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(
+          when (language) {
+            AppLanguage.MARATHI -> "रद्द करा"
+            AppLanguage.HINDI -> "रद्द करें"
+            AppLanguage.ENGLISH -> "Cancel"
+          }
+        )
+      }
+    },
+  )
 }
 
 @Composable

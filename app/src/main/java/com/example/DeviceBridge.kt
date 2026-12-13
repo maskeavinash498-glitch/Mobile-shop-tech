@@ -10,10 +10,15 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Base64
 import androidx.core.location.LocationManagerCompat
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 private const val PREFS_NAME = "gourinandan_prefs"
 private const val KEY_LANG = "lang"
+private const val KEY_OWNER_PIN_SALT = "owner_pin_salt"
+private const val KEY_OWNER_PIN_HASH = "owner_pin_hash"
 
 fun loadSavedLanguage(context: Context): AppLanguage {
   val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -31,6 +36,7 @@ fun saveSelectedLanguage(context: Context, lang: AppLanguage) {
 
 class DeviceOfferBridge(appContext: Context) {
   private val context = appContext.applicationContext
+  private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
   private val locationManager =
     context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
 
@@ -39,6 +45,31 @@ class DeviceOfferBridge(appContext: Context) {
   fun getSavedLanguage(): AppLanguage = loadSavedLanguage(context)
 
   fun saveLanguage(lang: AppLanguage) = saveSelectedLanguage(context, lang)
+
+  fun hasStandaloneOwnerPin(): Boolean =
+    !prefs.getString(KEY_OWNER_PIN_HASH, null).isNullOrBlank() &&
+      !prefs.getString(KEY_OWNER_PIN_SALT, null).isNullOrBlank()
+
+  fun setStandaloneOwnerPin(pin: String) {
+    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    val saltB64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+    val hash = hashPin(pin.trim(), salt)
+    prefs.edit().putString(KEY_OWNER_PIN_SALT, saltB64).putString(KEY_OWNER_PIN_HASH, hash).apply()
+  }
+
+  fun verifyStandaloneOwnerPin(pin: String): Boolean {
+    val saltB64 = prefs.getString(KEY_OWNER_PIN_SALT, null) ?: return false
+    val expectedHash = prefs.getString(KEY_OWNER_PIN_HASH, null) ?: return false
+    val salt = runCatching { Base64.decode(saltB64, Base64.NO_WRAP) }.getOrNull() ?: return false
+    return hashPin(pin.trim(), salt) == expectedHash
+  }
+
+  private fun hashPin(pin: String, salt: ByteArray): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    digest.update(salt)
+    val hashed = digest.digest(pin.toByteArray(Charsets.UTF_8))
+    return Base64.encodeToString(hashed, Base64.NO_WRAP)
+  }
 
   fun isLocationEnabled(): Boolean {
     val lm = locationManager ?: return false

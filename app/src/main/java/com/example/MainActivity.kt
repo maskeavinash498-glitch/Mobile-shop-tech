@@ -48,7 +48,7 @@ fun AppNavigation() {
                     "APPLICATION_KEY missing from CreationExtras"
                   }
                 OfferViewModel(
-                  repository = null,
+                  repository = LocalOfferRepository(app),
                   deviceBridge = DeviceOfferBridge(app),
                   currentUserId = "standalone",
                   isOwner = false,

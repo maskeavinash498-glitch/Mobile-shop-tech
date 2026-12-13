@@ -12,11 +12,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -165,12 +167,21 @@ fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Dou
   return 2 * earthRadius * asin(sqrt(a))
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OfferViewModel(
-  private val repository: OfferRepository?,
+  private val repository: OfferDataSource?,
   private val deviceBridge: DeviceOfferBridge,
   val currentUserId: String,
   val isOwner: Boolean,
 ) : ViewModel() {
+
+  private val _standaloneOwnerUnlocked = MutableStateFlow(false)
+  val isOwnerActive: StateFlow<Boolean> =
+    if (isOwner) {
+      MutableStateFlow(true).asStateFlow()
+    } else {
+      _standaloneOwnerUnlocked.asStateFlow()
+    }
 
   private val _locationState =
     MutableStateFlow(LocationUiState(language = deviceBridge.getSavedLanguage()))
@@ -180,7 +191,10 @@ class OfferViewModel(
     (if (repository == null) {
         flowOf(OffersStreamState.Success(emptyList()))
       } else {
-        (if (isOwner) repository.observeAllOffers() else repository.observeActiveOffers())
+        isOwnerActive
+          .flatMapLatest { ownerMode ->
+            if (ownerMode) repository.observeAllOffers() else repository.observeActiveOffers()
+          }
           .map<List<ShopOffer>, OffersStreamState> { OffersStreamState.Success(it) }
           .catch { error ->
             val firestoreError =
@@ -203,6 +217,26 @@ class OfferViewModel(
   val isMutating: StateFlow<Boolean> = _isMutating.asStateFlow()
 
   private var notifiedOnce = false
+
+  fun hasStandaloneOwnerPin(): Boolean = deviceBridge.hasStandaloneOwnerPin()
+
+  fun setupStandaloneOwnerPin(pin: String): Boolean {
+    val clean = pin.trim()
+    if (clean.length < 4) return false
+    deviceBridge.setStandaloneOwnerPin(clean)
+    _standaloneOwnerUnlocked.value = true
+    return true
+  }
+
+  fun unlockStandaloneOwner(pin: String): Boolean {
+    val ok = deviceBridge.verifyStandaloneOwnerPin(pin)
+    if (ok) _standaloneOwnerUnlocked.value = true
+    return ok
+  }
+
+  fun lockStandaloneOwner() {
+    _standaloneOwnerUnlocked.value = false
+  }
 
   fun selectLanguage(lang: AppLanguage) {
     deviceBridge.saveLanguage(lang)
@@ -246,9 +280,11 @@ class OfferViewModel(
     }
   }
 
+  private fun canMutate(): Boolean = isOwner || _standaloneOwnerUnlocked.value
+
   fun addOffer(mr: String, hi: String, en: String, onResult: (Result<Unit>) -> Unit) {
     val repo = repository
-    if (!isOwner || repo == null) {
+    if (!canMutate() || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can add offers.")))
       return
     }
@@ -269,7 +305,7 @@ class OfferViewModel(
     onResult: (Result<Unit>) -> Unit,
   ) {
     val repo = repository
-    if (!isOwner || repo == null) {
+    if (!canMutate() || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can edit offers.")))
       return
     }
@@ -283,7 +319,7 @@ class OfferViewModel(
 
   fun toggleOfferActive(offerId: String, active: Boolean, onResult: (Result<Unit>) -> Unit) {
     val repo = repository
-    if (!isOwner || repo == null) {
+    if (!canMutate() || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can update offers.")))
       return
     }
@@ -295,7 +331,7 @@ class OfferViewModel(
 
   fun deleteOffer(offerId: String, onResult: (Result<Unit>) -> Unit) {
     val repo = repository
-    if (!isOwner || repo == null) {
+    if (!canMutate() || repo == null) {
       onResult(Result.failure(SecurityException("Only the shop owner can delete offers.")))
       return
     }
